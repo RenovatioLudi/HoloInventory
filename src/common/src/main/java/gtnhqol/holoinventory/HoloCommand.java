@@ -1,8 +1,11 @@
 package gtnhqol.holoinventory;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +14,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 //#if >=26.4
 import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 //#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -32,23 +37,16 @@ public final class HoloCommand {
                 .then(Commands.literal("reload").executes(HoloCommand::reload))
                 .then(Commands.literal("overrideName")
                         .executes(c -> overrideName(c, ""))
-                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                        .then(Commands.argument("name", text())
                                 .executes(c -> overrideName(c, StringArgumentType.getString(c, "name")))))
                 .then(Commands.literal("ban").executes(HoloCommand::ban))
                 .then(Commands.literal("unban")
                         .executes(HoloCommand::listBans)
-                        .then(Commands.argument("thing", StringArgumentType.greedyString())
-                                .suggests((c, builder) -> {
-                                    if (isOp(c.getSource())) {
-                                        for (String ban : bans()) {
-                                            if (ban.startsWith(builder.getRemaining())) builder.suggest(ban);
-                                        }
-                                    }
-                                    return builder.buildFuture();
-                                })
+                        .then(Commands.argument("thing", text())
+                                .suggests(banSuggestions())
                                 .executes(c -> unban(c, StringArgumentType.getString(c, "thing")))))
                 // the original took its subcommands in any case and showed the help for anything else
-                .then(Commands.argument("words", StringArgumentType.greedyString()).executes(HoloCommand::anyCase)));
+                .then(Commands.argument("words", text()).executes(HoloCommand::anyCase)));
     }
 
     private static int anyCase(CommandContext<CommandSourceStack> c) {
@@ -62,6 +60,35 @@ public final class HoloCommand {
             case "unban" -> rest.isEmpty() ? listBans(c) : unban(c, rest.split("\\s+")[0]);
             default -> help(c);
         };
+    }
+
+    /** The rest of the line. From 26.4 on the game only sends clients its own string arguments. */
+    private static ArgumentType<String> text() {
+        //#if >=26.4
+        return StringArgument.greedyString();
+        //#else
+        return StringArgumentType.greedyString();
+        //#endif
+    }
+
+    private static SuggestionProvider<CommandSourceStack> banSuggestions() {
+        //#if >=26.4
+        return ((ServerOnlyCustomSuggestion) (server, c, builder) -> {
+            if (c.getSource() instanceof CommandSourceStack source && isOp(source)) suggestBans(builder);
+            return builder.buildFuture();
+        }).toBrigadier();
+        //#else
+        return (c, builder) -> {
+            if (isOp(c.getSource())) suggestBans(builder);
+            return builder.buildFuture();
+        };
+        //#endif
+    }
+
+    private static void suggestBans(SuggestionsBuilder builder) {
+        for (String ban : bans()) {
+            if (ban.startsWith(builder.getRemaining())) builder.suggest(ban);
+        }
     }
 
     private static boolean isOp(CommandSourceStack source) {
