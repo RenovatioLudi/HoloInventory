@@ -83,14 +83,16 @@ public final class HoloServer {
     private static final Map<UUID, long[]> USED_CLICK = new HashMap<>();
     private static boolean loggedError;
 
-    /** Loot and lock state of a block entity. Some versions can only read it by saving the whole block entity. */
+    /** Lock (and on 1.20.1 loot) state of a block entity, where reading it means saving the whole block entity. */
     private static final Map<BlockEntity, Access> ACCESS = new WeakHashMap<>();
     private static final int ACCESS_TICKS = 20;
     private static int ticks;
 
     private static final class Access {
         int read;
+        //#if <=1.20.1
         boolean loot;
+        //#endif
         //#if <=1.21.1
         LockCode lock;
         //#endif
@@ -203,8 +205,14 @@ public final class HoloServer {
 
     /** False for loot that is not rolled yet and for a lock the player has no key for. Has no side effects. */
     private static boolean mayOpen(ServerPlayer player, BlockEntity be) {
+        //#if >=1.21.1
+        // asked every time: reading a container that has just been given a loot table would roll it
+        if (be instanceof RandomizableContainer loot && loot.getLootTable() != null) return false;
+        Access access = access(player, be);
+        //#else
         Access access = access(player, be);
         if (access.loot) return false;
+        //#endif
         if (!(be instanceof BaseContainerBlockEntity container)) return true;
         //#if >=26.1.2
         return container.canOpen(player);
@@ -220,9 +228,8 @@ public final class HoloServer {
         access = new Access();
         access.read = ticks;
         //#if >=26.1.2
-        access.loot = be instanceof RandomizableContainer loot && loot.getLootTable() != null;
+        // nothing to read: the game answers for the lock itself
         //#elif >=1.21.1
-        access.loot = be instanceof RandomizableContainer loot && loot.getLootTable() != null;
         if (be instanceof BaseContainerBlockEntity) {
             access.lock = LockCode.fromTag(be.saveWithoutMetadata(player.level().registryAccess()));
         }

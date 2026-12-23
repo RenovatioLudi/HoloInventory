@@ -1,8 +1,11 @@
 package gtnhqol.holoinventory.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import gtnhqol.holoinventory.HoloInventory;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -14,11 +17,16 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.joml.Quaternionf;
 
 /**
  * 26.x: everything is submitted and drawn in two goes, the background first and the rest on top of it, because the game
@@ -36,6 +44,10 @@ public final class SubmitDraw implements HoloDraw {
     private final Runnable draw;
     private final Map<ItemStack, ItemStackRenderState> states = new IdentityHashMap<>();
     private boolean pending;
+    private final List<Line> lines = new ArrayList<>();
+
+    private record Line(Matrix4f pose, String text, float x, float y) {
+    }
 
     /** @param draw renders what has been submitted to {@code collector} so far. */
     public SubmitDraw(SubmitNodeCollector collector, Runnable draw) {
@@ -43,9 +55,21 @@ public final class SubmitDraw implements HoloDraw {
         this.draw = draw;
     }
 
+    /** Draws the items and fluids, then the text in a go of its own so that no item covers it. */
     public void finish() {
         if (pending) draw.run();
         pending = false;
+        if (lines.isEmpty()) return;
+        PoseStack at = new PoseStack();
+        for (Line line : lines) {
+            at.pushPose();
+            at.last().pose().set(line.pose());
+            collector.submitText(at, line.x(), line.y(), Component.literal(line.text()).getVisualOrderText(), true,
+                    Font.DisplayMode.SEE_THROUGH, LIGHT, TEXT_COLOR, 0, 0);
+            at.popPose();
+        }
+        lines.clear();
+        draw.run();
     }
 
     @Override
@@ -62,9 +86,22 @@ public final class SubmitDraw implements HoloDraw {
         });
     }
 
+    /**
+     * On the model view and not the pose: the game rebuilds the normals from the whole pose for some items (shulker
+     * boxes, banners), which would bring the camera's direction back into their shading.
+     */
+    @Override
+    public void face(double x, double y, double z, Quaternionf yaw, Quaternionf pitch) {
+        Matrix4fStack view = RenderSystem.getModelViewStack();
+        view.translate((float) x, (float) y, (float) z);
+        view.rotate(yaw);
+        view.rotate(pitch);
+    }
+
     @Override
     public boolean isBlockModel(ItemStack stack) {
-        return state(stack).usesBlockLight();
+        // banners and decorated pots are lit from the front, but are models all the same
+        return state(stack).usesBlockLight() || stack.is(ItemTags.BANNERS) || stack.is(Items.DECORATED_POT);
     }
 
     @Override
@@ -118,8 +155,6 @@ public final class SubmitDraw implements HoloDraw {
 
     @Override
     public void text(String text, float x, float y) {
-        collector.order(1).submitText(pose, x, y, Component.literal(text).getVisualOrderText(), true,
-                Font.DisplayMode.SEE_THROUGH, LIGHT, TEXT_COLOR, 0, 0);
-        pending = true;
+        lines.add(new Line(new Matrix4f(pose.last().pose()), text, x, y));
     }
 }

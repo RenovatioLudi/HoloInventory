@@ -3,6 +3,7 @@ package gtnhqol.holoinventory.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import org.joml.Quaternionf;
 
 /**
  * What the hologram needs from the game's renderer. The pose stack starts at the camera, in world directions.
@@ -11,6 +12,12 @@ import net.minecraft.world.level.material.Fluid;
 public interface HoloDraw {
 
     PoseStack pose();
+
+    /**
+     * Moves to a point relative to the camera and turns to face it. Call once, before anything is drawn. Item shading
+     * then follows the hologram, not the world, as in GTNH.
+     */
+    void face(double x, double y, double z, Quaternionf yaw, Quaternionf pitch);
 
     /** True when the item is drawn as a solid model, like a block, and not as a flat picture. */
     boolean isBlockModel(ItemStack stack);
@@ -26,6 +33,6 @@ public interface HoloDraw {
 
     int textWidth(String text);
 
-    /** Text with a shadow, translucent white, over everything already drawn. */
+    /** Text with a shadow, white, over everything already drawn. */
     void text(String text, float x, float y);
 }

@@ -229,7 +229,7 @@ public final class HoloClient {
     }
 
     /** Moves the pose to the anchor, turned to face the player, {@code toward} blocks closer to them. */
-    private static void face(PoseStack pose, Camera camera, Vec3 anchor, float toward) {
+    private static void face(HoloDraw draw, Camera camera, Vec3 anchor, float toward) {
         //#if >=26.1.2
         Vec3 from = camera.position();
         float yaw = camera.yRot();
@@ -239,11 +239,9 @@ public final class HoloClient {
         float yaw = camera.getYRot();
         float pitch = camera.getXRot();
         //#endif
-        pose.translate(anchor.x - from.x, anchor.y - from.y, anchor.z - from.z);
-        turn(pose, Axis.YP.rotationDegrees(-yaw));
-        turn(pose, Axis.XP.rotationDegrees(pitch));
-        // GTNH placed the item lights in the hologram's own space, so its shading does not depend on the way you face
-        pose.last().normal().identity();
+        draw.face(anchor.x - from.x, anchor.y - from.y, anchor.z - from.z, Axis.YP.rotationDegrees(-yaw),
+                Axis.XP.rotationDegrees(pitch));
+        PoseStack pose = draw.pose();
         pose.translate(0, 0, -toward);
         float scaling = (float) Math.max(HoloConfig.renderScaling, 0.1);
         pose.scale(scaling, scaling, scaling);
@@ -283,7 +281,7 @@ public final class HoloClient {
 
         PoseStack pose = draw.pose();
         pose.pushPose();
-        face(pose, camera, anchor, 1f);
+        face(draw, camera, anchor, 1f);
         if (HoloConfig.colorEnable) {
             List<Layout.Group> groups = new ArrayList<>(2);
             if (!items.isEmpty()) groups.add(itemGroup);
@@ -322,7 +320,7 @@ public final class HoloClient {
         Layout.Group group = Layout.merchant(items.size() / 3, distance);
         PoseStack pose = draw.pose();
         pose.pushPose();
-        face(pose, camera, anchor, 0.25f);
+        face(draw, camera, anchor, 0.25f);
         if (HoloConfig.colorEnable) background(draw, Layout.background(List.of(group)));
         if (HoloConfig.renderName) {
             name(draw, shownName(data.name()), Layout.nameY(group), group.scale);

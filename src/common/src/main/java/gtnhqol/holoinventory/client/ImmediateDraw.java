@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -24,6 +25,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4fStack;
 //#endif
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 /**
  * Up to 1.21.1: drawn right away, in the HUD pass before the HUD (where GTNH drew it: over the world and the hand, under
@@ -74,7 +76,7 @@ public final class ImmediateDraw implements HoloDraw {
         RenderSystem.applyModelViewMatrix();
         draw.pose.last().pose().mul(VIEW);
         draw.pose.last().normal().mul(new Matrix3f(VIEW));
-        // face() leaves the normals in the hologram's own space, so the lights are not turned into the view
+        // the normals are in the hologram's own space (see face), so the lights are not turned into the view
         Lighting.setupLevel(new Matrix4f());
         //#else
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
@@ -116,6 +118,15 @@ public final class ImmediateDraw implements HoloDraw {
     }
 
     @Override
+    public void face(double x, double y, double z, Quaternionf yaw, Quaternionf pitch) {
+        pose.translate(x, y, z);
+        pose.mulPose(yaw);
+        pose.mulPose(pitch);
+        // normals stay in the hologram's own space, so the lights turn with it
+        pose.last().normal().identity();
+    }
+
+    @Override
     public boolean isBlockModel(ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
         // these two swap to a flat model when shown like this, which the model lookup does not tell
@@ -143,8 +154,12 @@ public final class ImmediateDraw implements HoloDraw {
     @Override
     public void item(ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
+        // with Fabulous graphics, translucent items go to a layer the game has already put on screen by now
+        MultiBufferSource onScreen = type -> buffers.getBuffer(
+                type == Sheets.translucentItemSheet() ? Sheets.translucentCullBlockSheet()
+                        : type == RenderType.glintTranslucent() ? RenderType.glint() : type);
         mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, LIGHT, OverlayTexture.NO_OVERLAY, pose,
-                buffers, mc.level, 0);
+                onScreen, mc.level, 0);
     }
 
     @Override
