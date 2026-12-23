@@ -12,6 +12,9 @@ Install it on both the client and the server. Look at a container and its conten
 
 Unopened loot chests and containers locked with a key you don't hold show nothing.
 
+With HBM's Nuclear Tech Mod (NTM Continuum or NTM NEXT), looking at any part of a multiblock machine shows what the
+machine holds. NTM is not required.
+
 ## Commands
 - `/holoinventory reset`: clear the client's cache.
 - `/holoinventory reload`: reload the config.

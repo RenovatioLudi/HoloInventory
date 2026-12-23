@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import gtnhqol.holoinventory.HoloConfig;
 import gtnhqol.holoinventory.Layout;
+import gtnhqol.holoinventory.NtmCompat;
 import gtnhqol.holoinventory.Packets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -187,7 +188,7 @@ public final class HoloClient {
         HitResult hit = mc.hitResult;
         if (hit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = ((BlockHitResult) hit).getBlockPos();
-            BlockEntity be = mc.level.getBlockEntity(pos);
+            BlockEntity be = mc.level.getBlockEntity(NtmCompat.core(mc.level, pos));
             if (be == null) {
                 BLOCKS.remove(pos);
                 return;

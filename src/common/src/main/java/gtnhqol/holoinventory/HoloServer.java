@@ -154,8 +154,9 @@ public final class HoloServer {
         if (hit.getType() != HitResult.Type.BLOCK) return;
         BlockPos pos = ((BlockHitResult) hit).getBlockPos().immutable();
         ServerLevel level = (ServerLevel) player.level();
-        BlockEntity be = level.getBlockEntity(pos);
-        Packets.Message message = be == null ? null : describe(player, level, pos, be);
+        BlockPos core = NtmCompat.core(level, pos);
+        BlockEntity be = level.getBlockEntity(core);
+        Packets.Message message = be == null ? null : describe(player, level, core, be, pos);
         if (message == null) {
             // the client also drops its copy when the block is gone, so always forget and tell it
             if (viewer.sent.remove(pos) != null) HoloInventory.toPlayer.accept(player, Packets.Message.remove(pos));
@@ -165,8 +166,9 @@ public final class HoloServer {
         }
     }
 
-    /** What the hologram shows for this block, or null for nothing. */
-    private static Packets.Message describe(ServerPlayer player, ServerLevel level, BlockPos pos, BlockEntity be) {
+    /** What the hologram shows on {@code lookedAt} for the block at {@code pos}, or null for nothing. */
+    private static Packets.Message describe(ServerPlayer player, ServerLevel level, BlockPos pos, BlockEntity be,
+            BlockPos lookedAt) {
         String type = typeOf(be);
         if (HoloConfig.bannedTiles.contains(type) || !mayOpen(player, be)) return null;
         List<Packets.Entry> items = null;
@@ -200,7 +202,7 @@ public final class HoloServer {
                 : HoloInventory.storage.fluids(level, pos, be);
         if (items == null && tanks.isEmpty()) return null;
         if (items != null && items.isEmpty() && tanks.isEmpty()) name = "";
-        return new Packets.Message(Packets.BLOCK, pos, 0, type, name, items, tanks);
+        return new Packets.Message(Packets.BLOCK, lookedAt, 0, type, name, items, tanks);
     }
 
     /** False for loot that is not rolled yet and for a lock the player has no key for. Has no side effects. */
@@ -419,8 +421,9 @@ public final class HoloServer {
         boolean ban = banUsers.remove(id);
         String override = ban ? null : overrideUsers.remove(id);
         if (!ban && override == null) return false;
-        BlockEntity be = level.getBlockEntity(pos);
-        if (!holdsSomething(level, pos, be)) {
+        BlockPos core = NtmCompat.core(level, pos);
+        BlockEntity be = level.getBlockEntity(core);
+        if (!holdsSomething(level, core, be)) {
             say(player, "That is no inventory. Try again.");
         } else if (ban) {
             String type = typeOf(be);
@@ -428,7 +431,7 @@ public final class HoloServer {
             HoloConfig.save();
             say(player, type + " will no longer display a hologram.");
         } else {
-            String name = nameOf((ServerLevel) level, pos, be);
+            String name = nameOf((ServerLevel) level, core, be);
             HoloInventory.toPlayer.accept(server, Packets.Message.rename(name, override));
             say(player, typeOf(be) + " will now be named " + override);
         }
