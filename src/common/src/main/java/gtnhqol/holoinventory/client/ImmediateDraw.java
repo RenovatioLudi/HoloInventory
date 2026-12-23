@@ -39,6 +39,13 @@ public final class ImmediateDraw implements HoloDraw {
     private static final int LIGHT = 0xF000F0;
     private static final int TEXT_COLOR = 0xFFFFFFFF; // GTNH drew with blending off, so its text is solid
 
+    /** Quads in the order they were made. */
+    private static final VertexSorting AS_DRAWN = points -> {
+        int[] order = new int[points.length];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        return order;
+    };
+
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f PROJECTION = new Matrix4f();
     private static boolean captured;
@@ -103,6 +110,8 @@ public final class ImmediateDraw implements HoloDraw {
 
     private void finish() {
         buffers.endBatch();
+        // sorted by distance, as the game does it, a shadow can land on top of its own letter
+        RenderSystem.setProjectionMatrix(PROJECTION, AS_DRAWN);
         Font font = Minecraft.getInstance().font;
         for (Line line : lines) {
             font.drawInBatch(line.text(), line.x(), line.y(), TEXT_COLOR, true, line.pose(), buffers,
