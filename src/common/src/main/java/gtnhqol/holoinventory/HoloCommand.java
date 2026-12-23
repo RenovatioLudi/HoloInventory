@@ -74,7 +74,10 @@ public final class HoloCommand {
     private static SuggestionProvider<CommandSourceStack> banSuggestions() {
         //#if >=26.4
         return ((ServerOnlyCustomSuggestion) (server, c, builder) -> {
-            if (c.getSource() instanceof CommandSourceStack source && isOp(source)) suggestBans(builder);
+            // suggestions are asked for with their own kind of source, not the one commands run with
+            if (server.isSingleplayer() || CommandPermissionLevels.LEVEL_GAMEMASTERS.check(c.getSource().permissions())) {
+                suggestBans(builder);
+            }
             return builder.buildFuture();
         }).toBrigadier();
         //#else
