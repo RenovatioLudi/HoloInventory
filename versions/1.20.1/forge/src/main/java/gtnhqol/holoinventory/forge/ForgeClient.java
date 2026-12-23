@@ -35,7 +35,8 @@ final class ForgeClient {
         });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> HoloClient.clear());
         bus.addListener((RenderLevelStageEvent e) -> {
-            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            // AFTER_LEVEL hands over the projection where the camera's matrix should be, so take an earlier stage
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
                 ImmediateDraw.capture(e.getPoseStack().last().pose(), e.getProjectionMatrix());
             }
         });

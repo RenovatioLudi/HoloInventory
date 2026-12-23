@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -30,12 +31,9 @@ public final class HoloCommand {
                 .then(Commands.literal("reset").executes(HoloCommand::reset))
                 .then(Commands.literal("reload").executes(HoloCommand::reload))
                 .then(Commands.literal("overrideName")
-                        .executes(c -> {
-                            say(c, "Give a name, can contain spaces.", ChatFormatting.RED);
-                            return 0;
-                        })
+                        .executes(c -> overrideName(c, ""))
                         .then(Commands.argument("name", StringArgumentType.greedyString())
-                                .executes(HoloCommand::overrideName)))
+                                .executes(c -> overrideName(c, StringArgumentType.getString(c, "name")))))
                 .then(Commands.literal("ban").executes(HoloCommand::ban))
                 .then(Commands.literal("unban")
                         .executes(HoloCommand::listBans)
@@ -48,7 +46,22 @@ public final class HoloCommand {
                                     }
                                     return builder.buildFuture();
                                 })
-                                .executes(HoloCommand::unban))));
+                                .executes(c -> unban(c, StringArgumentType.getString(c, "thing")))))
+                // the original took its subcommands in any case and showed the help for anything else
+                .then(Commands.argument("words", StringArgumentType.greedyString()).executes(HoloCommand::anyCase)));
+    }
+
+    private static int anyCase(CommandContext<CommandSourceStack> c) {
+        String[] words = StringArgumentType.getString(c, "words").trim().split("\\s+", 2);
+        String rest = words.length > 1 ? words[1] : "";
+        return switch (words[0].toLowerCase(Locale.ROOT)) {
+            case "reset" -> reset(c);
+            case "reload" -> reload(c);
+            case "overridename" -> overrideName(c, rest);
+            case "ban" -> ban(c);
+            case "unban" -> rest.isEmpty() ? listBans(c) : unban(c, rest.split("\\s+")[0]);
+            default -> help(c);
+        };
     }
 
     private static boolean isOp(CommandSourceStack source) {
@@ -123,10 +136,14 @@ public final class HoloCommand {
         return 1;
     }
 
-    private static int overrideName(CommandContext<CommandSourceStack> c) {
+    private static int overrideName(CommandContext<CommandSourceStack> c, String given) {
         ServerPlayer player = player(c);
         if (player == null) return 0;
-        String name = StringArgumentType.getString(c, "name").trim();
+        String name = given.trim();
+        if (name.isEmpty()) {
+            say(c, "Give a name, can contain spaces.", ChatFormatting.RED);
+            return 0;
+        }
         say(c, Component.literal("Right click a block or entity to override the hologram name on that type to ")
                 .withStyle(ChatFormatting.GREEN)
                 .append(Component.literal(name).withStyle(ChatFormatting.GOLD)));
@@ -166,9 +183,9 @@ public final class HoloCommand {
         return 1;
     }
 
-    private static int unban(CommandContext<CommandSourceStack> c) {
+    private static int unban(CommandContext<CommandSourceStack> c, String given) {
         if (!mayUnban(c)) return 0;
-        String thing = StringArgumentType.getString(c, "thing").trim();
+        String thing = given.trim();
         if (!bans().contains(thing)) {
             say(c, "That thing is not on any banlist I know of...", ChatFormatting.RED);
             return 0;

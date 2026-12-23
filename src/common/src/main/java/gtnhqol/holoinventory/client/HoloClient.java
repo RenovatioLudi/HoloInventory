@@ -108,7 +108,7 @@ public final class HoloClient {
         followWorld();
         switch (message.kind()) {
             case Packets.BLOCK -> BLOCKS.put(message.pos(), merge(message));
-            case Packets.ENTITY -> ENTITIES.put(message.entity(), merge(message));
+            case Packets.ENTITY -> ENTITIES.put(message.entity(), message);
             case Packets.MERCHANT -> ENTITIES.put(message.entity(), message);
             case Packets.REMOVE_BLOCK -> BLOCKS.remove(message.pos());
             case Packets.REMOVE_ENTITY -> ENTITIES.remove(message.entity());
@@ -242,6 +242,8 @@ public final class HoloClient {
         pose.translate(anchor.x - from.x, anchor.y - from.y, anchor.z - from.z);
         turn(pose, Axis.YP.rotationDegrees(-yaw));
         turn(pose, Axis.XP.rotationDegrees(pitch));
+        // GTNH placed the item lights in the hologram's own space, so its shading does not depend on the way you face
+        pose.last().normal().identity();
         pose.translate(0, 0, -toward);
         float scaling = (float) Math.max(HoloConfig.renderScaling, 0.1);
         pose.scale(scaling, scaling, scaling);
@@ -294,7 +296,7 @@ public final class HoloClient {
         }
         for (int i = 0; i < items.size(); i++) {
             Packets.Entry e = items.get(i);
-            entry(draw, itemGroup, i % itemGroup.columns, i / itemGroup.columns, e);
+            entry(draw, itemGroup, i % itemGroup.columns, i / itemGroup.columns, e, HoloConfig.renderText);
         }
         for (int i = 0; i < tanks.size(); i++) {
             int column = i % fluidGroup.columns;
@@ -326,7 +328,7 @@ public final class HoloClient {
             name(draw, shownName(data.name()), Layout.nameY(group), group.scale);
         }
         for (int i = 0; i < items.size(); i++) {
-            if (!items.get(i).stack().isEmpty()) entry(draw, group, i % 3, i / 3, items.get(i));
+            if (!items.get(i).stack().isEmpty()) entry(draw, group, i % 3, i / 3, items.get(i), true);
         }
         pose.popPose();
     }
@@ -368,7 +370,8 @@ public final class HoloClient {
         turn(pose, Axis.YP.rotationDegrees(spin - 180f));
     }
 
-    private static void entry(HoloDraw draw, Layout.Group group, int column, int row, Packets.Entry e) {
+    private static void entry(HoloDraw draw, Layout.Group group, int column, int row, Packets.Entry e,
+            boolean counted) {
         ItemStack stack = e.stack();
         if (stack.isEmpty()) return;
         long shown = HoloConfig.renderMultiple ? e.count() : 1;
@@ -401,7 +404,7 @@ public final class HoloClient {
             }
         }
         pose.popPose();
-        if (HoloConfig.renderText && !(stack.getMaxStackSize() == 1 && e.count() == 1)) {
+        if (counted && !(stack.getMaxStackSize() == 1 && e.count() == 1)) {
             count(draw, group, column, row, Layout.count(e.count(), HoloConfig.renderSuffixDarkened));
         }
     }

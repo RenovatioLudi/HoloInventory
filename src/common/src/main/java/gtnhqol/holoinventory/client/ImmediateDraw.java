@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 //#if <=1.20.1
 import org.joml.Matrix3f;
@@ -34,7 +35,7 @@ public final class ImmediateDraw implements HoloDraw {
     public static Function<Fluid, FluidLook> fluidLook = fluid -> null;
 
     private static final int LIGHT = 0xF000F0;
-    private static final int TEXT_COLOR = 0xAAFFFFFF;
+    private static final int TEXT_COLOR = 0xFFFFFFFF; // GTNH drew with blending off, so its text is solid
 
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f PROJECTION = new Matrix4f();
@@ -66,7 +67,6 @@ public final class ImmediateDraw implements HoloDraw {
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(PROJECTION, VertexSorting.DISTANCE_TO_ORIGIN);
         ImmediateDraw draw = new ImmediateDraw();
-        boolean nether = mc.level.effects().constantAmbientLight();
         //#if <=1.20.1
         PoseStack modelView = RenderSystem.getModelViewStack();
         modelView.pushPose();
@@ -74,16 +74,15 @@ public final class ImmediateDraw implements HoloDraw {
         RenderSystem.applyModelViewMatrix();
         draw.pose.last().pose().mul(VIEW);
         draw.pose.last().normal().mul(new Matrix3f(VIEW));
-        if (nether) Lighting.setupNetherLevel(VIEW);
-        else Lighting.setupLevel(VIEW);
+        // face() leaves the normals in the hologram's own space, so the lights are not turned into the view
+        Lighting.setupLevel(new Matrix4f());
         //#else
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         modelView.pushMatrix();
         modelView.identity();
         modelView.mul(VIEW);
         RenderSystem.applyModelViewMatrix();
-        if (nether) Lighting.setupNetherLevel();
-        else Lighting.setupLevel();
+        Lighting.setupLevel();
         //#endif
         try {
             HoloClient.render(draw, mc.gameRenderer.getMainCamera(), partialTick);
@@ -119,6 +118,8 @@ public final class ImmediateDraw implements HoloDraw {
     @Override
     public boolean isBlockModel(ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
+        // these two swap to a flat model when shown like this, which the model lookup does not tell
+        if (stack.is(Items.TRIDENT) || stack.is(Items.SPYGLASS)) return false;
         return mc.getItemRenderer().getModel(stack, mc.level, null, 0).isGui3d();
     }
 
@@ -150,7 +151,7 @@ public final class ImmediateDraw implements HoloDraw {
     public void fluid(Fluid fluid) {
         FluidLook look = fluidLook.apply(fluid);
         if (look == null || look.sprite() == null) return;
-        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
         int r = look.color() >> 16 & 255, g = look.color() >> 8 & 255, b = look.color() & 255;
         PoseStack.Pose last = pose.last();
         FluidBox.emit(look.sprite(), (x, y, z, u, v, nx, ny, nz) -> {

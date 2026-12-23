@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,6 +25,7 @@ import net.minecraft.world.Nameable;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 //#else
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 //#endif
 //#if <=1.21.1
@@ -56,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class HoloServer {
 
-    private static final int MAX_REQUESTS_PER_TICK = 32;
+    private static final int MAX_REQUESTS_PER_TICK = 4; // a client asks once per entity every few seconds
     private static final int MAX_REMEMBERED = 1024;
     private static final int MAX_BYTES = 900_000;
 
@@ -81,6 +83,19 @@ public final class HoloServer {
     private static final Map<UUID, long[]> USED_CLICK = new HashMap<>();
     private static boolean loggedError;
 
+    /** Loot and lock state of a block entity. Some versions can only read it by saving the whole block entity. */
+    private static final Map<BlockEntity, Access> ACCESS = new WeakHashMap<>();
+    private static final int ACCESS_TICKS = 20;
+    private static int ticks;
+
+    private static final class Access {
+        int read;
+        boolean loot;
+        //#if <=1.21.1
+        LockCode lock;
+        //#endif
+    }
+
     private HoloServer() {
     }
 
@@ -90,6 +105,7 @@ public final class HoloServer {
         banUsers.clear();
         overrideUsers.clear();
         USED_CLICK.clear();
+        ACCESS.clear();
     }
 
     private static Viewer viewer(ServerPlayer player) {
@@ -109,6 +125,7 @@ public final class HoloServer {
 
     /** Called at the end of every server tick. */
     public static void tick(MinecraftServer server) {
+        ticks = server.getTickCount();
         if (server.getTickCount() % 200 == 0) {
             VIEWERS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         }
@@ -117,12 +134,15 @@ public final class HoloServer {
             try {
                 look(player, viewer(player));
             } catch (RuntimeException | LinkageError e) {
-                if (!loggedError) {
-                    loggedError = true;
-                    HoloInventory.LOGGER.warn("Could not read an inventory for a hologram. Further errors are not logged.", e);
-                }
+                logOnce(e);
             }
         }
+    }
+
+    private static void logOnce(Throwable e) {
+        if (loggedError) return;
+        loggedError = true;
+        HoloInventory.LOGGER.warn("Could not read an inventory for a hologram. Further errors are not logged.", e);
     }
 
     private static void look(ServerPlayer player, Viewer viewer) {
@@ -163,16 +183,7 @@ public final class HoloServer {
             // true: show a chest that something is sitting on, as GTNH does
             Container both = ChestBlock.getContainer(chest, state, level, pos, true);
             items = read(both != null ? both : (Container) be);
-            if (other instanceof ChestBlockEntity second && be instanceof ChestBlockEntity first) {
-                // the right half comes first, as in the chest's own screen
-                ChestBlockEntity right = half == ChestType.RIGHT ? first : second;
-                ChestBlockEntity left = right == first ? second : first;
-                if (right.hasCustomName()) name = nameKey(right.getDisplayName());
-                else if (left.hasCustomName()) name = nameKey(left.getDisplayName());
-                else name = "container.chestDouble";
-            } else {
-                name = nameOf(level, pos, be);
-            }
+            name = nameOf(level, pos, be);
         } else if (be instanceof JukeboxBlockEntity && be instanceof Container jukebox) {
             items = read(jukebox);
             name = "Jukebox";
@@ -192,23 +203,36 @@ public final class HoloServer {
 
     /** False for loot that is not rolled yet and for a lock the player has no key for. Has no side effects. */
     private static boolean mayOpen(ServerPlayer player, BlockEntity be) {
-        //#if >=1.21.1
-        if (be instanceof RandomizableContainer loot && loot.getLootTable() != null) return false;
-        //#else
-        if (be.saveWithoutMetadata().contains("LootTable")) return false;
-        //#endif
+        Access access = access(player, be);
+        if (access.loot) return false;
         if (!(be instanceof BaseContainerBlockEntity container)) return true;
         //#if >=26.1.2
         return container.canOpen(player);
-        //#elif >=1.21.1
-        // canOpen would show "locked" and play a sound, so test the key itself
-        LockCode lock = LockCode.fromTag(container.saveWithoutMetadata(player.level().registryAccess()));
-        return player.isSpectator() || lock.unlocksWith(player.getMainHandItem());
         //#else
         // canOpen would show "locked" and play a sound, so test the key itself
-        LockCode lock = LockCode.fromTag(container.saveWithoutMetadata());
-        return player.isSpectator() || lock.unlocksWith(player.getMainHandItem());
+        return player.isSpectator() || access.lock.unlocksWith(player.getMainHandItem());
         //#endif
+    }
+
+    private static Access access(ServerPlayer player, BlockEntity be) {
+        Access access = ACCESS.get(be);
+        if (access != null && ticks - access.read < ACCESS_TICKS && ticks >= access.read) return access;
+        access = new Access();
+        access.read = ticks;
+        //#if >=26.1.2
+        access.loot = be instanceof RandomizableContainer loot && loot.getLootTable() != null;
+        //#elif >=1.21.1
+        access.loot = be instanceof RandomizableContainer loot && loot.getLootTable() != null;
+        if (be instanceof BaseContainerBlockEntity) {
+            access.lock = LockCode.fromTag(be.saveWithoutMetadata(player.level().registryAccess()));
+        }
+        //#else
+        CompoundTag saved = be.saveWithoutMetadata();
+        access.loot = saved.contains("LootTable");
+        if (be instanceof BaseContainerBlockEntity) access.lock = LockCode.fromTag(saved);
+        //#endif
+        ACCESS.put(be, access);
+        return access;
     }
 
     private static List<Packets.Entry> read(Container container) {
@@ -237,7 +261,24 @@ public final class HoloServer {
         return name.getString();
     }
 
+    /** The name the hologram of this block carries: a translation key, or a custom name. */
     private static String nameOf(ServerLevel level, BlockPos pos, BlockEntity be) {
+        if (be instanceof EnderChestBlockEntity) return "container.enderchest";
+        if (be instanceof JukeboxBlockEntity) return "Jukebox";
+        if (be instanceof ChestBlockEntity chest) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                    && level.getBlockEntity(pos.relative(ChestBlock.getConnectedDirection(state)))
+                            instanceof ChestBlockEntity second) {
+                // the right half comes first, as in the chest's own screen
+                boolean isRight = state.getValue(ChestBlock.TYPE) == ChestType.RIGHT;
+                ChestBlockEntity right = isRight ? chest : second;
+                ChestBlockEntity left = isRight ? second : chest;
+                if (right.hasCustomName()) return nameKey(right.getDisplayName());
+                if (left.hasCustomName()) return nameKey(left.getDisplayName());
+                return "container.chestDouble";
+            }
+        }
         if (be instanceof Nameable named) return nameKey(named.getDisplayName());
         return level.getBlockState(pos).getBlock().getDescriptionId();
     }
@@ -292,6 +333,14 @@ public final class HoloServer {
 
     /** A client looks at an entity. */
     public static void request(ServerPlayer player, int id) {
+        try {
+            answer(player, id);
+        } catch (RuntimeException | LinkageError e) {
+            logOnce(e);
+        }
+    }
+
+    private static void answer(ServerPlayer player, int id) {
         Viewer viewer = viewer(player);
         if (++viewer.requests > MAX_REQUESTS_PER_TICK || !player.isAlive()) return;
         ServerLevel level = (ServerLevel) player.level();
@@ -372,32 +421,37 @@ public final class HoloServer {
             HoloConfig.save();
             say(player, type + " will no longer display a hologram.");
         } else {
-            String name;
-            if (be instanceof JukeboxBlockEntity) name = "Jukebox";
-            else if (be instanceof EnderChestBlockEntity) name = "container.enderchest";
-            else name = nameOf((ServerLevel) level, pos, be);
+            String name = nameOf((ServerLevel) level, pos, be);
             HoloInventory.toPlayer.accept(server, Packets.Message.rename(name, override));
             say(player, typeOf(be) + " will now be named " + override);
         }
         return true;
     }
 
-    /** A right click on an entity; only a pending ban uses it. */
+    /** A right click on an entity: applies a pending ban or rename. */
     public static boolean useEntity(Player player, Level level, InteractionHand hand, Entity entity) {
-        if (level.isClientSide() || level.getServer() == null) return false;
+        if (level.isClientSide() || level.getServer() == null || !(player instanceof ServerPlayer server)) return false;
         long now = level.getServer().getTickCount();
         long[] used = USED_CLICK.get(player.getUUID());
         if (used != null && used[0] == entity.getId() && now - used[1] <= 1) return true;
-        if (hand != InteractionHand.MAIN_HAND || !banUsers.remove(player.getUUID())) return false;
+        if (hand != InteractionHand.MAIN_HAND) return false;
+        boolean ban = banUsers.remove(player.getUUID());
+        String override = ban ? null : overrideUsers.remove(player.getUUID());
+        if (!ban && override == null) return false;
         USED_CLICK.put(player.getUUID(), new long[] { entity.getId(), now });
         if (!(entity instanceof Container || entity instanceof Merchant)) {
             say(player, "That is no inventory. Try again.");
             return true;
         }
         String type = typeOf(entity);
-        if (!HoloConfig.bannedEntities.contains(type)) HoloConfig.bannedEntities.add(type);
-        HoloConfig.save();
-        say(player, type + " will no longer display a hologram.");
+        if (ban) {
+            if (!HoloConfig.bannedEntities.contains(type)) HoloConfig.bannedEntities.add(type);
+            HoloConfig.save();
+            say(player, type + " will no longer display a hologram.");
+        } else {
+            HoloInventory.toPlayer.accept(server, Packets.Message.rename(nameKey(entity.getName()), override));
+            say(player, type + " will now be named " + override);
+        }
         return true;
     }
 }

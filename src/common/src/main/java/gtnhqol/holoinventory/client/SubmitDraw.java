@@ -27,7 +27,7 @@ import net.minecraft.world.level.material.Fluids;
 public final class SubmitDraw implements HoloDraw {
 
     private static final int LIGHT = 0xF000F0;
-    private static final int TEXT_COLOR = 0xAAFFFFFF;
+    private static final int TEXT_COLOR = 0xFFFFFFFF; // GTNH drew with blending off, so its text is solid
     /** The colour of a water bucket. GTNH's water texture was blue to begin with, whatever the biome. */
     private static final int WATER = 0x3F76E4;
 
@@ -104,7 +104,7 @@ public final class SubmitDraw implements HoloDraw {
         int color = fluid == Fluids.WATER ? WATER
                 : model.tintSource() == null ? 0xFFFFFF : model.tintSource().color(block);
         int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
-        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS),
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(TextureAtlas.LOCATION_BLOCKS),
                 (last, out) -> FluidBox.emit(model.stillMaterial().sprite(), (x, y, z, u, v, nx, ny, nz) ->
                         out.addVertex(last, x, y, z).setColor(r, g, b, 255).setUv(u, v)
                                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LIGHT).setNormal(last, nx, ny, nz)));
