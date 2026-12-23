@@ -82,7 +82,8 @@ public final class SubmitDraw implements HoloDraw {
         return states.computeIfAbsent(stack, s -> {
             Minecraft mc = Minecraft.getInstance();
             ItemStackRenderState state = new ItemStackRenderState();
-            mc.getItemModelResolver().updateForTopItem(state, s, ItemDisplayContext.FIXED, mc.level, null, 0);
+            // with the player as owner, so clocks and compasses show what they would in hand
+            mc.getItemModelResolver().updateForTopItem(state, s, ItemDisplayContext.FIXED, mc.level, mc.player, 0);
             return state;
         });
     }

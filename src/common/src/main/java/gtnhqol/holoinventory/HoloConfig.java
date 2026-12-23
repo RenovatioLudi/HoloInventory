@@ -94,7 +94,7 @@ public final class HoloConfig {
             nameOverrides.clear();
             for (String entry : p.getProperty("overrideNameThings").split(";")) {
                 int hash = entry.indexOf('#');
-                if (hash > 0) nameOverrides.put(entry.substring(0, hash), entry.substring(hash + 1));
+                if (hash > 0) nameOverrides.put(decode(entry.substring(0, hash)), decode(entry.substring(hash + 1)));
             }
         }
         save();
@@ -103,7 +103,7 @@ public final class HoloConfig {
     public static synchronized void save() {
         if (file == null) return;
         List<String> overrides = new ArrayList<>();
-        nameOverrides.forEach((name, shown) -> overrides.add(clean(name) + "#" + clean(shown)));
+        nameOverrides.forEach((name, shown) -> overrides.add(encode(name) + "#" + encode(shown)));
         String text = "# HoloInventory\n"
                 + "# Visual scale factor\nrenderScaling=" + renderScaling + "\n"
                 + "# A background colour behind the hologram, and its red, green, blue and alpha (0-255)\n"
@@ -137,8 +137,13 @@ public final class HoloConfig {
         }
     }
 
-    private static String clean(String s) {
-        return s.replace(';', ',').replace('\n', ' ').replace('\r', ' ');
+    /** A name in overrideNameThings: its own # and ; would otherwise be read as separators. */
+    private static String encode(String s) {
+        return s.replace("%", "%25").replace("#", "%23").replace(";", "%3B").replace('\n', ' ').replace('\r', ' ');
+    }
+
+    private static String decode(String s) {
+        return s.replace("%23", "#").replace("%3B", ";").replace("%25", "%");
     }
 
     private static String escape(String s) {

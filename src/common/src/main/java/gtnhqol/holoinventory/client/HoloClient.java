@@ -47,7 +47,8 @@ public final class HoloClient {
     private static final int MAX_CACHED = 1024;
 
     private static <K, V> Map<K, V> bounded() {
-        return new LinkedHashMap<>() {
+        // in order of last use, as the server keeps its record of what it sent
+        return new LinkedHashMap<>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
                 return size() > MAX_CACHED;

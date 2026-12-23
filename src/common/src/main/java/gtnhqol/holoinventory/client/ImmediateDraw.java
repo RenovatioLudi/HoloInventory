@@ -131,7 +131,7 @@ public final class ImmediateDraw implements HoloDraw {
         Minecraft mc = Minecraft.getInstance();
         // these two swap to a flat model when shown like this, which the model lookup does not tell
         if (stack.is(Items.TRIDENT) || stack.is(Items.SPYGLASS)) return false;
-        return mc.getItemRenderer().getModel(stack, mc.level, null, 0).isGui3d();
+        return mc.getItemRenderer().getModel(stack, mc.level, mc.player, 0).isGui3d();
     }
 
     @Override
@@ -158,8 +158,9 @@ public final class ImmediateDraw implements HoloDraw {
         MultiBufferSource onScreen = type -> buffers.getBuffer(
                 type == Sheets.translucentItemSheet() ? Sheets.translucentCullBlockSheet()
                         : type == RenderType.glintTranslucent() ? RenderType.glint() : type);
-        mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, LIGHT, OverlayTexture.NO_OVERLAY, pose,
-                onScreen, mc.level, 0);
+        // with the player, so clocks and compasses show what they would in hand
+        mc.getItemRenderer().renderStatic(mc.player, stack, ItemDisplayContext.FIXED, false, pose, onScreen, mc.level,
+                LIGHT, OverlayTexture.NO_OVERLAY, 0);
     }
 
     @Override

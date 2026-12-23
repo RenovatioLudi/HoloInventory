@@ -34,6 +34,7 @@ Settings are in `config/holoinventory.properties`, with the same names and defau
 
 ## Differences from the 1.7.10 mod
 - No HoloInventory glasses item.
+- Screen overlays such as the pumpkin mask and the vignette are drawn over the hologram, not under it.
 - `overrideName` also works on minecarts and villagers, and on a double chest it renames double chests only.
 - No "show only the NEI search matches" option yet: it needs an inventory search mode that NEI for these versions does
   not have.
