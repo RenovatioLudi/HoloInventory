@@ -1,0 +1,7 @@
+# src files that exist only in some versions: <path or folder/> <versions>
+# 1.20.1 is Forge + Fabric: its forge/ project lives whole in versions/1.20.1/forge/.
+neoforge/ 1.21.1 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/holoinventory/client/ImmediateDraw.java 1.20.1 1.21.1
+common/src/main/java/gtnhqol/holoinventory/client/SubmitDraw.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/holoinventory/mixin/ 26.1.2 26.2 26.3 26.4
+fabric/src/main/java/gtnhqol/holoinventory/fabric/mixin/ 1.20.1 1.21.1

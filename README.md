@@ -1,0 +1,43 @@
+# HoloInventory
+
+Shows what is inside the block or entity you are looking at, as a hologram over it: chests and other containers, machines,
+tanks, minecarts, chest boats and villager trades. A port of
+[GTNewHorizons/HoloInventory](https://github.com/GTNewHorizons/HoloInventory) (tag `2.6.0-GTNH`), originally by Dries007,
+to Minecraft 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). Not affiliated with the
+GTNH team.
+
+## Usage
+Install it on both the client and the server. Look at a container and its contents appear over it. **Numpad 5**
+(Controls > Holo Inventory > HoloGlasses) turns the hologram on and off. On a server without the mod nothing is shown.
+
+Unopened loot chests and containers locked with a key you don't hold show nothing.
+
+## Commands
+- `/holoinventory reset`: clear the client's cache.
+- `/holoinventory reload`: reload the config.
+- `/holoinventory overrideName <name>`: give a hologram name to the next inventory you right click.
+- `/holoinventory ban`: no hologram for the next inventory you right click.
+- `/holoinventory unban [name]`: list the banned ones, or take one off the list.
+
+## Config
+Settings are in `config/holoinventory.properties`, with the same names and defaults as the original:
+
+- `keyMode` (`1`): `0` always shown, `1` the key toggles, `2` shown while held, `3` hidden while held.
+- `renderScaling` (`1.0`): size of the hologram.
+- `colorEnable` (`false`), `colorAlpha`, `colorRed`, `colorGreen`, `colorBlue`: a background behind the hologram.
+- `renderName`, `renderText`, `renderSuffixDarkened`: the name, the stack sizes, grey size letters.
+- `renderThirdPerson` (`false`), `renderMultiple` (`true`), `rotateItems` (`true`).
+- `enableEntities` (`true`), `syncFreq` (`2`): holograms on entities, and seconds between their updates.
+- `enableStacking` (`true`): show equal stacks as one.
+- `mode` (`0`): `0` everything, `1` sorted by count, `2` to `6` the 1, 3, 5, 7 or 9 largest stacks.
+- `cycle` (`0`): above 0, one stack at a time for that many ticks each.
+
+## Differences from the 1.7.10 mod
+- No HoloInventory glasses item.
+- No "show only the NEI search matches" option yet: it needs an inventory search mode that NEI for these versions does
+  not have.
+
+## Building
+`tools/build.sh all` builds all six versions and puts dev jars in `dist/dev/`. `tools/build.sh 26.2` builds one version.
+
+License: LGPL-3.0-or-later. The original mod is MIT, see `THIRD_PARTY_NOTICES.md`.
