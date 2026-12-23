@@ -27,7 +27,7 @@ public final class Packets {
     public static final byte MERCHANT = 2;
     public static final byte REMOVE_BLOCK = 3;
     public static final byte REMOVE_ENTITY = 4;
-    /** name: the inventory name, type: the name to show instead. */
+    /** name: the inventory name, kindName: the name to show instead. */
     public static final byte RENAME = 5;
     public static final byte RESET = 6;
 

@@ -1,7 +1,7 @@
 # HoloInventory
 
-Shows what is inside the block or entity you are looking at, as a hologram over it: chests and other containers, machines,
-tanks, minecarts, chest boats and villager trades. A port of
+Shows what is inside the block or entity you are looking at, as a hologram over it. It works on chests and other
+containers, machines, tanks, minecarts, chest boats and villager trades. A port of
 [GTNewHorizons/HoloInventory](https://github.com/GTNewHorizons/HoloInventory) (tag `2.6.0-GTNH`), originally by Dries007,
 to Minecraft 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). Not affiliated with the
 GTNH team.

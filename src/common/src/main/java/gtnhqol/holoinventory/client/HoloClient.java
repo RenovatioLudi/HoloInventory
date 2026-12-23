@@ -228,7 +228,7 @@ public final class HoloClient {
         }
     }
 
-    /** Moves the pose to the anchor, turned to face the player, {@code toward} blocks closer to them. */
+    /** Places the hologram at the anchor, turned to face the player, {@code toward} blocks closer to them. */
     private static void face(HoloDraw draw, Camera camera, Vec3 anchor, float toward) {
         //#if >=26.1.2
         Vec3 from = camera.position();

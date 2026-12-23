@@ -27,6 +27,7 @@ import net.minecraft.world.level.material.Fluids;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * 26.x: everything is submitted and drawn in two goes, the background first and the rest on top of it, because the game
@@ -87,21 +88,25 @@ public final class SubmitDraw implements HoloDraw {
     }
 
     /**
-     * On the model view and not the pose: the game rebuilds the normals from the whole pose for some items (shulker
-     * boxes, banners), which would bring the camera's direction back into their shading.
+     * The turn goes on the model view and not the pose: the game rebuilds the normals from the whole pose for some items
+     * (shulker boxes, banners), which would bring the camera's direction back into their shading. The move stays on the
+     * pose, so the camera is still at its origin, which the game sorts translucent things by.
      */
     @Override
     public void face(double x, double y, double z, Quaternionf yaw, Quaternionf pitch) {
         Matrix4fStack view = RenderSystem.getModelViewStack();
-        view.translate((float) x, (float) y, (float) z);
         view.rotate(yaw);
         view.rotate(pitch);
+        Vector3f to = new Vector3f((float) x, (float) y, (float) z)
+                .rotate(new Quaternionf(yaw).mul(pitch).conjugate());
+        pose.translate(to.x, to.y, to.z);
     }
 
     @Override
     public boolean isBlockModel(ItemStack stack) {
-        // banners and decorated pots are lit from the front, but are models all the same
-        return state(stack).usesBlockLight() || stack.is(ItemTags.BANNERS) || stack.is(Items.DECORATED_POT);
+        // banners, shields and decorated pots are lit from the front, but are models all the same
+        return state(stack).usesBlockLight() || stack.is(ItemTags.BANNERS) || stack.is(Items.SHIELD)
+                || stack.is(Items.DECORATED_POT);
     }
 
     @Override

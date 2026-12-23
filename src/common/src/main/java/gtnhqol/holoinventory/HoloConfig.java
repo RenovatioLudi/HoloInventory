@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * config/holoinventory.properties, with the option names and defaults of GTNH HoloInventory. The one option left out
- * is requireGlasses (and the item filter by NEI's search, which the original kept in hideItemsNotSelected).
+ * config/holoinventory.properties, with the option names and defaults of GTNH HoloInventory. Two options are left out:
+ * requireGlasses and filterItemsByNEI (the filter by NEI's search).
  */
 public final class HoloConfig {
 
