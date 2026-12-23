@@ -265,8 +265,10 @@ public final class HoloClient {
 
     private static void hologram(HoloDraw draw, Camera camera, Vec3 anchor, double distance, Packets.Message data) {
         if (distance < 1.5) return;
-        List<Packets.Entry> items = data.items() == null ? List.of() : Layout.select(data.items(),
-                Packets.Entry::count, HoloConfig.mode, HoloConfig.cycle, Minecraft.getInstance().level.getGameTime());
+        List<Packets.Entry> found = data.items() == null ? List.of() : data.items();
+        if (HoloConfig.filterItemsByNEI) found = NeiCompat.search(found);
+        List<Packets.Entry> items = Layout.select(found, Packets.Entry::count, HoloConfig.mode, HoloConfig.cycle,
+                Minecraft.getInstance().level.getGameTime());
         List<Packets.Tank> tanks = data.tanks();
         if (items.isEmpty() && tanks.isEmpty()) return;
 

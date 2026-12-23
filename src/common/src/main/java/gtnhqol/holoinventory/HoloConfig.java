@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * config/holoinventory.properties, with the option names and defaults of GTNH HoloInventory. Two options are left out:
- * requireGlasses and filterItemsByNEI (the filter by NEI's search).
+ * config/holoinventory.properties, with the option names and defaults of GTNH HoloInventory. requireGlasses is left
+ * out, as the glasses are.
  */
 public final class HoloConfig {
 
@@ -40,6 +40,7 @@ public final class HoloConfig {
     public static int cycle = 0;
     public static boolean rotateItems = true;
     public static boolean debug = false;
+    public static boolean filterItemsByNEI = true;
 
     /** Block entity type ids that get no hologram. */
     public static final List<String> bannedTiles = new ArrayList<>();
@@ -88,6 +89,7 @@ public final class HoloConfig {
         cycle = integer(p, "cycle", cycle);
         rotateItems = bool(p, "rotateItems", rotateItems);
         debug = bool(p, "debug", debug);
+        filterItemsByNEI = bool(p, "filterItemsByNEI", filterItemsByNEI);
         list(p, "bannedTiles", bannedTiles);
         list(p, "bannedEntities", bannedEntities);
         if (p.containsKey("overrideNameThings")) {
@@ -122,6 +124,8 @@ public final class HoloConfig {
                 + "# 0: all. 1: sorted by count. 2-6: the 1, 3, 5, 7 or 9 largest stacks.\nmode=" + mode + "\n"
                 + "# Above 0: show one stack at a time, for this many ticks each\ncycle=" + cycle + "\n"
                 + "rotateItems=" + rotateItems + "\ndebug=" + debug + "\n"
+                + "# While NEI's inventory search is on, show only the stacks that match it\n"
+                + "filterItemsByNEI=" + filterItemsByNEI + "\n"
                 + "# Block entities and entities with no hologram (ids, separated by ;). See /holoinventory ban\n"
                 + "bannedTiles=" + escape(String.join(";", bannedTiles)) + "\n"
                 + "bannedEntities=" + escape(String.join(";", bannedEntities)) + "\n"

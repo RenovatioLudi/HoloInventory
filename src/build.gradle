@@ -34,3 +34,13 @@ subprojects {
         }
     }
 }
+
+// NEI is optional and only compiled against, from a folder of its dev jars.
+subprojects {
+    ext.neiDevJar = { String loader ->
+        def dir = System.getenv('NEI_DEV_DIR') ?: findProperty('nei_dev_dir') ?: "${rootDir}/../../../../NEI port/dist/dev"
+        def jar = file("$dir/notenoughitems-DEV-${minecraft_version}-${loader}.jar")
+        if (!jar.isFile()) throw new GradleException("NEI dev jar not found: $jar. Set NEI_DEV_DIR to the folder that has it.")
+        return files(jar)
+    }
+}

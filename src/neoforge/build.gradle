@@ -49,6 +49,7 @@ configurations {
 }
 
 dependencies {
+    compileOnly neiDevJar('neoforge')
 }
 
 // Fills ${...} in src/main/templates (META-INF/neoforge.mods.toml) from gradle.properties.

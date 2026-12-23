@@ -31,13 +31,13 @@ Settings are in `config/holoinventory.properties`, with the same names and defau
 - `enableStacking` (`true`): show equal stacks as one.
 - `mode` (`0`): `0` everything, `1` sorted by count, `2` to `6` the 1, 3, 5, 7 or 9 largest stacks.
 - `cycle` (`0`): above 0, one stack at a time for that many ticks each.
+- `filterItemsByNEI` (`true`): while NEI's inventory search is on (double click its search field), show only the stacks
+  that match. Needs NEI Rewrite 1.5.0 or newer; without it the hologram shows everything.
 
 ## Differences from the 1.7.10 mod
 - No HoloInventory glasses item.
 - Screen overlays such as the pumpkin mask and the vignette are drawn over the hologram, not under it.
 - `overrideName` also works on minecarts and villagers, and on a double chest it renames double chests only.
-- No "show only the NEI search matches" option yet: it needs an inventory search mode that NEI for these versions does
-  not have.
 
 ## Building
 `tools/build.sh all` builds all six versions and puts dev jars in `dist/dev/`. `tools/build.sh 26.2` builds one version.
