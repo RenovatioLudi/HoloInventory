@@ -23,8 +23,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceLocation;
 //#endif
 import net.minecraft.locale.Language;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+//#if >=26.1.2
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+//#else
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+//#endif
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.Merchant;
@@ -219,15 +225,27 @@ public final class HoloClient {
             }
             Packets.Message data = ENTITIES.get(id);
             if (data == null) return;
-            // 1.7.10 put a minecart's or boat's position at its middle, and everything else's at its feet
-            Vec3 anchor = entity.getPosition(partialTick);
-            if (entity instanceof ContainerEntity) anchor = anchor.add(0, entity.getBbHeight() / 2, 0);
+            Vec3 anchor = entity.getPosition(partialTick).add(0, anchorHeight(entity), 0);
             if (data.kind() == Packets.MERCHANT) {
                 merchant(draw, camera, anchor.add(0, 2, 0), eye.distanceTo(anchor.add(0, 2, 0)), data);
             } else {
                 hologram(draw, camera, anchor, eye.distanceTo(anchor), data);
             }
         }
+    }
+
+    /**
+     * How far above the entity's position the hologram goes. 1.7.10 had a minecart's or boat's position at its middle,
+     * and everything else's at its feet. On rails, its carts' position was half a block above the rail's block, while
+     * modern carts are 0.0625 above it.
+     */
+    private static double anchorHeight(Entity entity) {
+        if (entity instanceof AbstractMinecart) {
+            BlockPos pos = entity.blockPosition(); // one above the rail on a slope
+            if (entity.level().getBlockState(pos).is(BlockTags.RAILS)
+                    || entity.level().getBlockState(pos.below()).is(BlockTags.RAILS)) return 0.5 - 0.0625;
+        }
+        return entity instanceof ContainerEntity ? entity.getBbHeight() / 2 : 0;
     }
 
     /** Places the hologram at the anchor, turned to face the player, {@code toward} blocks closer to them. */
