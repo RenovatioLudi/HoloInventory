@@ -14,8 +14,9 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * config/holoinventory.properties, with the option names and defaults of GTNH HoloInventory. requireGlasses is left
- * out, as the glasses are.
+ * config/holoinventory.properties, with the option names of GTNH HoloInventory. The defaults are the mod's, except
+ * renderName and rotateItems, which follow the GTNH pack's config and are off. requireGlasses is left out, as the
+ * glasses are.
  */
 public final class HoloConfig {
 
@@ -28,7 +29,7 @@ public final class HoloConfig {
     /** 0 always shown, 1 the key toggles, 2 shown while the key is held, 3 hidden while it is held. */
     public static int keyMode = 1;
     public static boolean keyState = true;
-    public static boolean renderName = true;
+    public static boolean renderName = false;
     public static boolean renderText = true;
     public static boolean renderSuffixDarkened = true;
     public static boolean renderThirdPerson = false;
@@ -38,7 +39,7 @@ public final class HoloConfig {
     public static boolean enableStacking = true;
     public static int mode = 0;
     public static int cycle = 0;
-    public static boolean rotateItems = true;
+    public static boolean rotateItems = false;
     public static boolean debug = false;
     public static boolean filterItemsByNEI = true;
 

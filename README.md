@@ -23,13 +23,14 @@ machine holds. NTM is not required.
 - `/holoinventory unban [name]`: list the banned ones, or take one off the list.
 
 ## Config
-Settings are in `config/holoinventory.properties`, with the same names and defaults as the original:
+Settings are in `config/holoinventory.properties`, with the same names as the original. The defaults are the original's,
+except `renderName` and `rotateItems`, which are off as in the GTNH pack:
 
 - `keyMode` (`1`): `0` always shown, `1` the key toggles, `2` shown while held, `3` hidden while held.
 - `renderScaling` (`1.0`): size of the hologram.
 - `colorEnable` (`false`), `colorAlpha`, `colorRed`, `colorGreen`, `colorBlue`: a background behind the hologram.
-- `renderName`, `renderText`, `renderSuffixDarkened`: the name, the stack sizes, grey size letters.
-- `renderThirdPerson` (`false`), `renderMultiple` (`true`), `rotateItems` (`true`).
+- `renderName` (`false`), `renderText`, `renderSuffixDarkened`: the name, the stack sizes, grey size letters.
+- `renderThirdPerson` (`false`), `renderMultiple` (`true`), `rotateItems` (`false`): spin the items.
 - `enableEntities` (`true`), `syncFreq` (`2`): holograms on entities, and seconds between their updates.
 - `enableStacking` (`true`): show equal stacks as one.
 - `mode` (`0`): `0` everything, `1` sorted by count, `2` to `6` the 1, 3, 5, 7 or 9 largest stacks.
