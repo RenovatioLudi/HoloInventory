@@ -7,17 +7,19 @@ to Minecraft 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (Neo
 GTNH team.
 
 ## Usage
-Install it on both the client and the server. Look at a container and its contents appear over it. **Numpad 5**
+Install it on both the client and the server. The Fabric builds also need Fabric API. Look at a container and its contents appear over it. **Numpad 5**
 (Controls > Holo Inventory > HoloGlasses) turns the hologram on and off. On a server without the mod nothing is shown.
 
-Unopened loot chests and containers locked with a key you don't hold show nothing.
+Unopened loot chests and containers locked with a key you don't hold show nothing. A claim or protection mod that only
+cancels the click to keep a container shut is not detected, so the hologram still shows what is inside.
 
 With HBM's Nuclear Tech Mod (NTM Continuum or NTM NEXT), looking at any part of a multiblock machine shows what the
 machine holds. NTM is not required.
 
 ## Commands
 - `/holoinventory reset`: clear the client's cache.
-- `/holoinventory reload`: reload the config.
+- `/holoinventory reload`: clear the client's cache. For operators it also reloads the server's config file; restart
+  the client after editing its own settings.
 - `/holoinventory overrideName <name>`: give a hologram name to the next inventory you right click (names show only
   with `renderName=true`).
 - `/holoinventory ban`: no hologram for the next inventory you right click.
@@ -31,7 +33,9 @@ except `renderName` and `rotateItems`, which are off as in the GTNH pack:
 - `renderScaling` (`1.0`): size of the hologram.
 - `colorEnable` (`false`), `colorAlpha`, `colorRed`, `colorGreen`, `colorBlue`: a background behind the hologram.
 - `renderName` (`false`), `renderText`, `renderSuffixDarkened`: the name, the stack sizes, grey size letters.
-- `renderThirdPerson` (`false`), `renderMultiple` (`true`), `rotateItems` (`false`): spin the items.
+- `renderThirdPerson` (`false`): show the hologram in third person too.
+- `renderMultiple` (`true`): draw several copies of an item for larger stacks.
+- `rotateItems` (`false`): spin the items.
 - `enableEntities` (`true`), `syncFreq` (`2`): holograms on entities, and seconds between their updates.
 - `enableStacking` (`true`): show equal stacks as one.
 - `mode` (`0`): `0` everything, `1` sorted by count, `2` to `6` the 1, 3, 5, 7 or 9 largest stacks.
@@ -45,6 +49,13 @@ except `renderName` and `rotateItems`, which are off as in the GTNH pack:
 - `overrideName` also works on minecarts and villagers, and on a double chest it renames double chests only.
 
 ## Building
-`tools/build.sh all` builds all six versions and puts dev jars in `dist/dev/`. `tools/build.sh 26.2` builds one version.
+The build compiles against NEI Rewrite, so set `NEI_DEV_DIR` to a folder holding its jars, named
+`notenoughitems-DEV-<version>-<loader>.jar` (renamed release jars work). Then, for one version:
+
+```
+python3 tools/sync.py 26.2
+cd Versions/26.2
+./gradlew build
+```
 
 License: LGPL-3.0-or-later. The original mod is MIT, see `THIRD_PARTY_NOTICES.md`.
