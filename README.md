@@ -18,7 +18,8 @@ machine holds. NTM is not required.
 ## Commands
 - `/holoinventory reset`: clear the client's cache.
 - `/holoinventory reload`: reload the config.
-- `/holoinventory overrideName <name>`: give a hologram name to the next inventory you right click.
+- `/holoinventory overrideName <name>`: give a hologram name to the next inventory you right click (names show only
+  with `renderName=true`).
 - `/holoinventory ban`: no hologram for the next inventory you right click.
 - `/holoinventory unban [name]`: list the banned ones, or take one off the list.
 
