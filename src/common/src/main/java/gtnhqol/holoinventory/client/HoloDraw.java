@@ -33,6 +33,6 @@ public interface HoloDraw {
 
     int textWidth(String text);
 
-    /** Text with a shadow, white, over everything already drawn. */
+    /** Text with a shadow, see-through white, over everything already drawn. */
     void text(String text, float x, float y);
 }

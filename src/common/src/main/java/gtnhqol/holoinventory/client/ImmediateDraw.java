@@ -37,7 +37,7 @@ public final class ImmediateDraw implements HoloDraw {
     public static Function<Fluid, FluidLook> fluidLook = fluid -> null;
 
     private static final int LIGHT = 0xF000F0;
-    private static final int TEXT_COLOR = 0xFFFFFFFF; // GTNH drew with blending off, so its text is solid
+    private static final int TEXT_COLOR = 0xAAFFFFFF; // GTNH's colour; see-through there, as its Angelica renderer blends text
 
     /** Quads in the order they were made. */
     private static final VertexSorting AS_DRAWN = points -> {

@@ -36,7 +36,7 @@ import org.joml.Vector3f;
 public final class SubmitDraw implements HoloDraw {
 
     private static final int LIGHT = 0xF000F0;
-    private static final int TEXT_COLOR = 0xFFFFFFFF; // GTNH drew with blending off, so its text is solid
+    private static final int TEXT_COLOR = 0xAAFFFFFF; // GTNH's colour; see-through there, as its Angelica renderer blends text
     /** The colour of a water bucket. GTNH's water texture was blue to begin with, whatever the biome. */
     private static final int WATER = 0x3F76E4;
 
