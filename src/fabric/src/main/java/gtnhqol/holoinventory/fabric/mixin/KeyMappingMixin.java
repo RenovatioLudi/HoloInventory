@@ -1,75 +1,86 @@
 package gtnhqol.holoinventory.fabric.mixin;
 
+//#if <=1.21.1
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.InputConstants;
-import gtnhqol.holoinventory.client.HoloClient;
 import java.util.Map;
-import net.minecraft.client.KeyMapping;
+import java.util.Set;
 import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#endif
+import net.minecraft.client.KeyMapping;
+import org.spongepowered.asm.mixin.Mixin;
 
 /**
- * Up to 1.21.1 vanilla gives each key to one mapping only, so our key and another mod's on the same key must not
- * take it from each other: the other mapping keeps the table entry and ours is told too. From 26.1 on every
- * mapping of a key is told.
+ * Up to 1.21.1 vanilla gives each key to one mapping only. This mod's mappings never enter that table, so whoever else
+ * wants the key keeps it, and this mod tells its own mappings itself. It never moves another mapping's entry and never
+ * asks who was told before it, so several mods doing this can share a key in any load order.
+ * From 26.1 on every mapping of a key is told, and this mixin does nothing.
  */
 @Mixin(KeyMapping.class)
 public abstract class KeyMappingMixin {
+    //#if <=1.21.1
+
+    /** This mod's keys that act through consumeClick or isDown. List only this mod's own names. */
+    @Unique
+    private static final Set<String> holoinventory$PLAY = Set.of("HoloGlasses");
+
+    /** This mod's keys that are only matched against a screen's key event or read from the keyboard. */
+    @Unique
+    private static final Set<String> holoinventory$SCREEN = Set.of();
 
     @Shadow @Final private static Map<String, KeyMapping> ALL;
     @Shadow @Final private static Map<InputConstants.Key, KeyMapping> MAP;
     @Shadow private InputConstants.Key key;
     @Shadow private int clickCount;
 
-    /** Who the game is about to tell of the press it is handling. */
-    @Unique
-    private static KeyMapping holoinventory$told;
+    @WrapOperation(method = "<init>(Ljava/lang/String;Lcom/mojang/blaze3d/platform/InputConstants$Type;ILjava/lang/String;)V",
+            at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+            require = 0)
+    private Object holoinventory$add(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
+        return holoinventory$file(map, at, value, put);
+    }
 
-    /** Hands the table entry to the other mapping that wants the key, before the game looks it up. */
+    @WrapOperation(method = "resetMapping",
+            at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+            require = 0)
+    private static Object holoinventory$readd(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
+        return holoinventory$file(map, at, value, put);
+    }
+
+    /** The constructor also files the mapping under its name, which must still happen. */
     @Unique
-    private static void holoinventory$yield(InputConstants.Key pressed) {
-        if (HoloClient.key != null && MAP.get(pressed) == HoloClient.key) {
-            for (KeyMapping other : ALL.values()) {
-                if (other != HoloClient.key && ((KeyMappingMixin) (Object) other).key.equals(pressed)) {
-                    MAP.put(pressed, other);
-                    break;
-                }
-            }
+    private static Object holoinventory$file(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
+        if (at instanceof InputConstants.Key && value instanceof KeyMapping mapping
+                && (holoinventory$PLAY.contains(mapping.getName()) || holoinventory$SCREEN.contains(mapping.getName()))) {
+            return null;
         }
-        holoinventory$told = MAP.get(pressed);
+        return put.call(map, at, value);
     }
 
-    /** Ours, if it is on this key and the game did not tell it. */
-    @Unique
-    private static KeyMapping holoinventory$missed(InputConstants.Key pressed) {
-        KeyMapping ours = HoloClient.key;
-        if (ours == null || holoinventory$told == ours) return null;
-        return ((KeyMappingMixin) (Object) ours).key.equals(pressed) ? ours : null;
-    }
-
-    @Inject(method = "click", at = @At("HEAD"))
-    private static void holoinventory$beforeClick(InputConstants.Key pressed, CallbackInfo ci) {
-        holoinventory$yield(pressed);
-    }
-
+    // At TAIL, so a mod that cancels click or set and tells every mapping itself (Visual Keyboard) is not doubled.
     @Inject(method = "click", at = @At("TAIL"))
     private static void holoinventory$click(InputConstants.Key pressed, CallbackInfo ci) {
-        KeyMapping ours = holoinventory$missed(pressed);
-        if (ours != null) ((KeyMappingMixin) (Object) ours).clickCount++;
-    }
-
-    @Inject(method = "set", at = @At("HEAD"))
-    private static void holoinventory$beforeSet(InputConstants.Key changed, boolean down, CallbackInfo ci) {
-        holoinventory$yield(changed);
+        for (String name : holoinventory$PLAY) {
+            KeyMapping ours = ALL.get(name);
+            if (ours == null || MAP.get(pressed) == ours) continue;
+            KeyMappingMixin mine = (KeyMappingMixin) (Object) ours;
+            if (mine.key.equals(pressed)) mine.clickCount++;
+        }
     }
 
     @Inject(method = "set", at = @At("TAIL"))
     private static void holoinventory$set(InputConstants.Key changed, boolean down, CallbackInfo ci) {
-        KeyMapping ours = holoinventory$missed(changed);
-        if (ours != null) ours.setDown(down);
+        for (String name : holoinventory$PLAY) {
+            KeyMapping ours = ALL.get(name);
+            if (ours == null || MAP.get(changed) == ours) continue;
+            if (((KeyMappingMixin) (Object) ours).key.equals(changed)) ours.setDown(down);
+        }
     }
+    //#endif
 }
