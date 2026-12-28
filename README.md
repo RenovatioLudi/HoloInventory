@@ -18,12 +18,12 @@ machine holds. NTM is not required.
 
 ## Commands
 - `/holoinventory reset`: clear the client's cache.
-- `/holoinventory reload`: clear the client's cache. For operators it also reloads the server's config file; restart
-  the client after editing its own settings.
+- `/holoinventory reload`: clear the client's cache. For operators it also reloads the server's config file. On a
+  server, edit your own client's settings with the game closed.
 - `/holoinventory overrideName <name>`: give a hologram name to the next inventory you right click (names show only
   with `renderName=true`).
-- `/holoinventory ban`: no hologram for the next inventory you right click.
-- `/holoinventory unban [name]`: list the banned ones, or take one off the list.
+- `/holoinventory ban`: no hologram for the next inventory you right click (operators only on a server).
+- `/holoinventory unban [name]`: list the banned ones, or take one off the list (operators only on a server).
 
 ## Config
 Settings are in `config/holoinventory.properties`, with the same names as the original. The defaults are the original's,
@@ -49,7 +49,7 @@ except `renderName` and `rotateItems`, which are off as in the GTNH pack:
 - `overrideName` also works on minecarts and villagers, and on a double chest it renames double chests only.
 
 ## Building
-The build compiles against NEI Rewrite, so set `NEI_DEV_DIR` to a folder holding its jars, named
+The build compiles against NEI Rewrite (1.5.0 or newer), so set `NEI_DEV_DIR` to a folder holding its jars, named
 `notenoughitems-DEV-<version>-<loader>.jar` (renamed release jars work). Then, for one version:
 
 ```
