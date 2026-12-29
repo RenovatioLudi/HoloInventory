@@ -1,5 +1,7 @@
 # HoloInventory
 
+[![CurseForge downloads](https://cf.way2muchnoise.eu/1899401.svg)](https://www.curseforge.com/minecraft/mc-mods/holoinventory-modern)
+
 Shows what is inside the block or entity you are looking at, as a hologram over it. It works on chests and other
 containers, machines, tanks, minecarts, chest boats and villager trades. A port of
 [GTNewHorizons/HoloInventory](https://github.com/GTNewHorizons/HoloInventory) (tag `2.6.0-GTNH`), originally by Dries007,
