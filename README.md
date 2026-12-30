@@ -29,7 +29,7 @@ machine holds. NTM is not required.
 
 ## Config
 Settings are in `config/holoinventory.properties`, with the same names as the original. The defaults are the original's,
-except `renderName` and `rotateItems`, which are off as in the GTNH pack:
+except `renderName` and `rotateItems`, which are off:
 
 - `keyMode` (`1`): `0` always shown, `1` the key toggles, `2` shown while held, `3` hidden while held.
 - `renderScaling` (`1.0`): size of the hologram.
