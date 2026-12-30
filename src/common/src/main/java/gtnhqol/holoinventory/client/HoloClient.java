@@ -161,11 +161,12 @@ public final class HoloClient {
                 merged, message.tanks());
     }
 
+    /** F1 hides the hologram, but not while a screen is open: GTNH drew its overlays then. */
     private static boolean hudHidden(Minecraft mc) {
         //#if >=26.2
-        return mc.gui.hud.isHidden();
+        return mc.gui.hud.isHidden() && mc.gui.screen() == null;
         //#else
-        return mc.options.hideGui;
+        return mc.options.hideGui && mc.screen == null;
         //#endif
     }
 
@@ -269,7 +270,12 @@ public final class HoloClient {
 
     private static String shownName(String name) {
         String override = HoloConfig.nameOverrides.get(name);
-        return override != null ? override : Language.getInstance().getOrDefault(name);
+        if (override != null) return override;
+        // 1.7.10 called both of its storage carts "Minecart". Renames stay under each cart's own key.
+        if (name.equals("entity.minecraft.chest_minecart") || name.equals("entity.minecraft.hopper_minecart")) {
+            name = "entity.minecraft.minecart";
+        }
+        return Language.getInstance().getOrDefault(name);
     }
 
     private static Fluid fluid(String id) {

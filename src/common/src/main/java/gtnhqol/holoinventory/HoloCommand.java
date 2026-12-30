@@ -30,26 +30,15 @@ public final class HoloCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        // plain words, as the original took them: the subcommand in any case, and anything else shows the help
         dispatcher.register(Commands.literal(NAME)
                 .executes(HoloCommand::help)
-                .then(Commands.literal("help").executes(HoloCommand::help))
-                .then(Commands.literal("reset").executes(HoloCommand::reset))
-                .then(Commands.literal("reload").executes(HoloCommand::reload))
-                .then(Commands.literal("overrideName")
-                        .executes(c -> overrideName(c, ""))
-                        .then(Commands.argument("name", text())
-                                .executes(c -> overrideName(c, StringArgumentType.getString(c, "name")))))
-                .then(Commands.literal("ban").executes(HoloCommand::ban))
-                .then(Commands.literal("unban")
-                        .executes(HoloCommand::listBans)
-                        .then(Commands.argument("thing", text())
-                                .suggests(banSuggestions())
-                                .executes(c -> unban(c, StringArgumentType.getString(c, "thing")))))
-                // the original took its subcommands in any case and showed the help for anything else
-                .then(Commands.argument("words", text()).executes(HoloCommand::anyCase)));
+                .then(Commands.argument("words", text())
+                        .suggests(suggestions())
+                        .executes(HoloCommand::run)));
     }
 
-    private static int anyCase(CommandContext<CommandSourceStack> c) {
+    private static int run(CommandContext<CommandSourceStack> c) {
         String[] words = StringArgumentType.getString(c, "words").trim().split("\\s+", 2);
         String rest = words.length > 1 ? words[1] : "";
         return switch (words[0].toLowerCase(Locale.ROOT)) {
@@ -71,26 +60,37 @@ public final class HoloCommand {
         //#endif
     }
 
-    private static SuggestionProvider<CommandSourceStack> banSuggestions() {
+    private static SuggestionProvider<CommandSourceStack> suggestions() {
         //#if >=26.4
         return ((ServerOnlyCustomSuggestion) (server, c, builder) -> {
             // suggestions are asked for with their own kind of source, not the one commands run with
-            if (server.isSingleplayer() || CommandPermissionLevels.LEVEL_GAMEMASTERS.check(c.getSource().permissions())) {
-                suggestBans(builder);
-            }
-            return builder.buildFuture();
+            boolean op = server.isSingleplayer()
+                    || CommandPermissionLevels.LEVEL_GAMEMASTERS.check(c.getSource().permissions());
+            return suggest(op, builder).buildFuture();
         }).toBrigadier();
         //#else
-        return (c, builder) -> {
-            if (isOp(c.getSource())) suggestBans(builder);
-            return builder.buildFuture();
-        };
+        return (c, builder) -> suggest(isOp(c.getSource()), builder).buildFuture();
         //#endif
     }
 
-    private static void suggestBans(SuggestionsBuilder builder) {
-        for (String ban : bans()) {
-            if (ban.startsWith(builder.getRemaining())) builder.suggest(ban);
+    /** What Tab offers: the subcommands the player may use, then the banned things after {@code unban}. */
+    private static SuggestionsBuilder suggest(boolean op, SuggestionsBuilder builder) {
+        String typed = builder.getRemaining();
+        int space = typed.indexOf(' ');
+        if (space < 0) {
+            matching(builder, op ? List.of("reset", "reload", "overrideName", "ban", "unban")
+                    : List.of("reset", "overrideName"));
+        } else if (op && typed.substring(0, space).equalsIgnoreCase("unban") && typed.indexOf(' ', space + 1) < 0) {
+            builder = builder.createOffset(builder.getStart() + space + 1);
+            matching(builder, bans());
+        }
+        return builder;
+    }
+
+    private static void matching(SuggestionsBuilder builder, List<String> from) {
+        String typed = builder.getRemaining();
+        for (String word : from) {
+            if (word.regionMatches(true, 0, typed, 0, typed.length())) builder.suggest(word);
         }
     }
 
